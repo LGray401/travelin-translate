@@ -1,0 +1,2238 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Travelin' Karten-Übersetzer</title>
+<style>
+  :root{
+    --paper:#f6efe2; --ink:#1b1b1b; --muted:#6b6357; --line:#dccfb9;
+    --red:#b93a2b; --blue:#1f3a5f; --green:#2f6b4f; --gold:#b8892b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(900px 480px at 85% -10%, #fff8ea 0%, transparent 60%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  }
+  .wrap{max-width:600px;margin:0 auto;padding:16px 16px 96px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .stamp{
+    width:40px;height:40px;border-radius:50%;border:2px solid var(--red);color:var(--red);
+    display:grid;place-items:center;font:9px/1.05 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    letter-spacing:.08em;text-align:center;transform:rotate(-8deg);flex:0 0 auto;
+  }
+  h1{font-size:19px;margin:0;line-height:1.15}
+  .langs{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fffdf7;flex:0 0 auto}
+  .langs button{border:0;background:transparent;padding:8px 12px;font:600 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);cursor:pointer;letter-spacing:.05em}
+  .langs button[aria-pressed="true"]{background:var(--blue);color:#fff}
+  .search{position:relative;margin:14px 0 10px}
+  .search input{
+    width:100%;padding:13px 14px 13px 38px;border-radius:12px;border:1px solid var(--line);
+    background:#fffdf8;font:16px/1.2 inherit;color:var(--ink);outline:none;
+    box-shadow:0 1px 0 rgba(0,0,0,.04), 0 6px 18px rgba(60,40,10,.06);
+  }
+  .search input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,58,95,.12)}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.45}
+  .group{margin:16px 0 6px;font:600 10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);
+    background:#fffdf8;border:1px solid transparent;border-radius:10px;padding:11px 12px;cursor:pointer}
+  .item:hover,.item:focus{border-color:var(--line);outline:none}
+  .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .item .nm{font-size:15px;line-height:1.2}
+  .item .en{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);margin-top:2px}
+  .empty{padding:18px 4px;color:var(--muted);font-size:14px}
+  .back{border:0;background:transparent;font:600 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    letter-spacing:.04em;color:var(--blue);cursor:pointer;padding:6px 0;margin:2px 0 8px}
+  .card{width:100%;max-width:400px;margin:0 auto;border-radius:16px;background:#fffdf6;
+    border:1px solid #e2d6c0;box-shadow:0 2px 0 rgba(0,0,0,.04), 0 14px 34px rgba(60,40,10,.12);
+    padding:18px 18px 14px;display:flex;flex-direction:column;gap:12px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .kicker{font:600 10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;
+    text-transform:uppercase}
+  h2{font-size:28px;line-height:1.05;margin:6px 0 0;letter-spacing:-.01em}
+  .orig{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);margin-top:6px}
+  .pts{min-width:50px;height:50px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+    border:2px solid var(--blue);color:var(--blue);font:700 21px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#f2f6fb}
+  .flavor{margin:0;font-style:italic;font-size:14.5px;color:var(--muted)}
+  .rule{margin:0;padding:12px 13px;border-radius:11px;background:#f4efe3;border:1px solid #e3d8c3}
+  .rule p{margin:0;font-size:16px;line-height:1.38}
+  .note{margin-top:8px;padding-top:8px;border-top:1px dashed #d5c8b0;font-size:12.5px;line-height:1.4;
+    color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .meta{font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted)}
+  .handbtn{width:100%;max-width:400px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:8px;
+    border:1px solid var(--line);background:#fffdf8;border-radius:12px;padding:12px 14px;cursor:pointer;
+    font:600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.05em;color:var(--ink)}
+  .handbtn:hover{border-color:var(--blue)}
+  .handbtn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .fab{position:fixed;right:18px;bottom:18px;width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;
+    background:var(--blue);color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(31,58,95,.35);z-index:30}
+  .fab .badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--red);
+    color:#fff;font:700 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;display:grid;place-items:center;padding:0 5px}
+  .fab .badge.hide{display:none}
+  .backdrop{position:fixed;inset:0;background:rgba(27,27,27,.35);opacity:0;pointer-events:none;transition:opacity .18s;z-index:31}
+  .backdrop.on{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:32;background:var(--paper);border-radius:18px 18px 0 0;
+    border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(60,40,10,.18);padding:10px 16px 22px;
+    max-height:70vh;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .2s ease}
+  .sheet.on{transform:none}
+  .sheet-head{display:flex;align-items:center;gap:10px;padding:6px 0 10px}
+  .sheet-head strong{font:600 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);flex:1}
+  .sheet-head button{border:1px solid var(--line);background:#fffdf8;border-radius:8px;padding:6px 10px;cursor:pointer;
+    font:600 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;color:var(--ink)}
+  .sheet-list{overflow:auto;display:flex;flex-direction:column;gap:6px;padding:0 4px 6px 0}
+  .sheet-row{display:flex;align-items:center;gap:8px}
+  .sheet-row .item{flex:1}
+  .sheet-row .rm{border:1px solid var(--line);background:#fffdf8;border-radius:8px;width:34px;height:38px;cursor:pointer;color:var(--muted);font:16px/1 ui-monospace,monospace}
+  .sheet-empty{padding:14px 4px;color:var(--muted);font-size:14px}
+  body.sheetopen{overflow:hidden}
+  footer{margin-top:26px;font:10.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="stamp">TRVLN<br>2017</div>
+      <h1 id="title">Travelin’ Karten-Übersetzer</h1>
+    </div>
+    <div class="langs" role="group" aria-label="Sprache">
+      <button data-lang="de" aria-pressed="true">DE</button>
+      <button data-lang="es" aria-pressed="false">ES</button>
+      <button data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <div class="search" style="margin-top:16px">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1b1b1b" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+  </div>
+
+  <main id="view"></main>
+
+  <footer id="foot"></footer>
+</div>
+
+<button class="fab" id="fab" type="button" aria-label="Hand">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 11V5.5a1.5 1.5 0 0 1 3 0V13"/><path d="M17 12a1.5 1.5 0 0 1 3 0v3.5c0 3.6-2.9 6.5-6.5 6.5h-1.2c-2.4 0-4.5-1.3-5.7-3.4L5 15.2a1.4 1.4 0 0 1 2.3-1.6L8 14.5"/></svg>
+  <span class="badge hide" id="fabCount">0</span>
+</button>
+<div class="backdrop" id="backdrop"></div>
+<section class="sheet" id="sheet" aria-label="Hand">
+  <div class="sheet-head">
+    <strong id="sheetTitle">Hand</strong>
+    <button type="button" id="clearHand">Leeren</button>
+    <button type="button" id="closeSheet">Schließen</button>
+  </div>
+  <div class="sheet-list" id="sheetList"></div>
+</section>
+
+<script>
+/* ================= Daten =================
+   src: "foto"   = von Kartenfotos abgetippt (geprüft)
+        "regeln" = aus Anleitung/FAQ, noch nicht mit der Karte abgeglichen
+   ========================================= */
+const TYPES = {
+  country:  {de:'Land',      es:'País',        en:'Country'},
+  transport:{de:'Transport', es:'Transporte',  en:'Transport'},
+  action:   {de:'Aktion',    es:'Acción',      en:'Action'},
+  special:  {de:'Spezial',   es:'Especial',    en:'Special'},
+  misc:     {de:'Sonstiges', es:'Varios',      en:'Misc'}
+};
+const TYPE_ORDER = ['country','transport','action','special','misc'];
+
+const CARDS = [
+  {
+    "id": "al",
+    "code": "AL",
+    "pts": 5,
+    "neighbors": [
+      "GR",
+      "MK",
+      "XK",
+      "ME"
+    ],
+    "name": {
+      "en": "Albania",
+      "de": "Albanien",
+      "es": "Albania"
+    },
+    "flavor": {
+      "en": "Come on back to my bunker, baby.",
+      "de": "Komm zurück in meinen Bunker, Baby.",
+      "es": "Vuelve a mi búnker, cariño."
+    },
+    "text": {
+      "en": "Balkan Head Nod: Play changes direction, +2 Actions.",
+      "de": "Balkan-Kopfnicken: Die Spielrichtung dreht sich, +2 Aktionen.",
+      "es": "Cabeceo balcánico: se invierte el sentido del juego, +2 acciones."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "ad",
+    "code": "AD",
+    "pts": 6,
+    "neighbors": [
+      "ES",
+      "FR"
+    ],
+    "name": {
+      "en": "Andorra",
+      "de": "Andorra",
+      "es": "Andorra"
+    },
+    "flavor": {
+      "en": "Shop, shop, ski, and shop.",
+      "de": "Shoppen, shoppen, Ski fahren, shoppen.",
+      "es": "Comprar, comprar, esquiar y comprar."
+    },
+    "text": {
+      "en": "ATM: +3 cards from the deck.",
+      "de": "Geldautomat: +3 Karten vom Stapel.",
+      "es": "Cajero automático: +3 cartas del mazo."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "by",
+    "code": "BY",
+    "pts": 3,
+    "neighbors": [
+      "RU",
+      "UA",
+      "PL",
+      "LT",
+      "LV"
+    ],
+    "name": {
+      "en": "Belarus",
+      "de": "Belarus",
+      "es": "Bielorrusia"
+    },
+    "flavor": {
+      "en": "The world leader in per capita drinking.",
+      "de": "Weltmeister im Trinken pro Kopf.",
+      "es": "Líder mundial en consumo de alcohol per cápita."
+    },
+    "text": {
+      "en": "Border Control: Stop a new Country from being played. The Country is kept, but all transport is discarded.",
+      "de": "Grenzkontrolle: Verhindere, dass ein neues Land ausgelegt wird. Die Länderkarte bleibt auf der Hand, aller Transport verfällt.",
+      "es": "Control fronterizo: impide que se juegue un país nuevo. La carta de país se conserva, pero todo el transporte se descarta."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "be",
+    "code": "BE",
+    "pts": 6,
+    "neighbors": [
+      "FR",
+      "NL",
+      "DE",
+      "LU"
+    ],
+    "name": {
+      "en": "Belgium",
+      "de": "Belgien",
+      "es": "Bélgica"
+    },
+    "flavor": {
+      "en": "Mayo on fries is proof that evil exists.",
+      "de": "Mayo auf Pommes ist der Beweis, dass das Böse existiert.",
+      "es": "La mayonesa en las patatas fritas prueba que el mal existe."
+    },
+    "text": {
+      "en": "Imperialism!: Draw and show cards from the deck until you turn over a Country card. Keep all drawn cards.",
+      "de": "Imperialismus!: Ziehe und zeige Karten vom Stapel, bis du eine Länderkarte aufdeckst. Behalte alle gezogenen Karten.",
+      "es": "¡Imperialismo!: roba y enseña cartas del mazo hasta que aparezca una carta de país. Quédate con todas las cartas robadas."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "ba",
+    "code": "BA",
+    "pts": 6,
+    "neighbors": [
+      "HR",
+      "RS",
+      "ME"
+    ],
+    "name": {
+      "en": "Bosnia & Herzegovina",
+      "de": "Bosnien und Herzegowina",
+      "es": "Bosnia y Herzegovina"
+    },
+    "flavor": {
+      "en": "Take a leisurely stroll down Sniper Alley.",
+      "de": "Mach einen gemütlichen Spaziergang durch die Scharfschützenallee.",
+      "es": "Da un paseo tranquilo por la Avenida de los Francotiradores."
+    },
+    "text": {
+      "en": "Eurolines Pass: Any player that has a Bus must give you one.",
+      "de": "Eurolines-Pass: Jeder Spieler mit einem Bus muss dir einen geben.",
+      "es": "Pase Eurolines: cualquier jugador que tenga un autobús debe darte uno."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "bg",
+    "code": "BG",
+    "pts": 4,
+    "neighbors": [
+      "RO",
+      "RS",
+      "MK",
+      "GR",
+      "TR"
+    ],
+    "name": {
+      "en": "Bulgaria",
+      "de": "Bulgarien",
+      "es": "Bulgaria"
+    },
+    "flavor": {
+      "en": "Officially Europe's most unhappy state.",
+      "de": "Offiziell der unglücklichste Staat Europas.",
+      "es": "Oficialmente, el estado más infeliz de Europa."
+    },
+    "text": {
+      "en": "Balkan Head Nod: Play changes direction, +2 Actions.",
+      "de": "Balkan-Kopfnicken: Die Spielrichtung dreht sich, +2 Aktionen.",
+      "es": "Cabeceo balcánico: se invierte el sentido del juego, +2 acciones."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "de",
+    "code": "DE",
+    "pts": 3,
+    "neighbors": [
+      "DK",
+      "NL",
+      "BE",
+      "LU",
+      "FR",
+      "CH",
+      "AT",
+      "CZ",
+      "PL"
+    ],
+    "name": {
+      "en": "Germany",
+      "de": "Deutschland",
+      "es": "Alemania"
+    },
+    "flavor": {
+      "en": "All serious, all the time.",
+      "de": "Immer ernst, jederzeit.",
+      "es": "Todo seriedad, todo el tiempo."
+    },
+    "text": {
+      "en": "Frequent Flier: Any player that has a Plane must give you one.",
+      "de": "Vielflieger: Jeder Spieler mit einem Flugzeug muss dir eines geben.",
+      "es": "Viajero frecuente: cualquier jugador que tenga un avión debe darte uno."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "dk",
+    "code": "DK",
+    "pts": 4,
+    "neighbors": [
+      "DE",
+      "SE"
+    ],
+    "name": {
+      "en": "Denmark",
+      "de": "Dänemark",
+      "es": "Dinamarca"
+    },
+    "flavor": {
+      "en": "Like windmills? Boy, are you in luck.",
+      "de": "Du magst Windmühlen? Dann hast du Glück.",
+      "es": "¿Te gustan los molinos de viento? Estás de suerte."
+    },
+    "text": {
+      "en": "Summer Festival: Discard as many cards as you want. For every discard, +1 Action.",
+      "de": "Sommerfestival: Wirf so viele Karten ab, wie du willst. Pro abgeworfener Karte +1 Aktion.",
+      "es": "Festival de verano: descarta tantas cartas como quieras. Por cada descarte, +1 acción."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "ee",
+    "code": "EE",
+    "pts": 5,
+    "neighbors": [
+      "FI",
+      "RU",
+      "LV"
+    ],
+    "name": {
+      "en": "Estonia",
+      "de": "Estland",
+      "es": "Estonia"
+    },
+    "flavor": {
+      "en": "Highest ratio of gals to guys in the world.",
+      "de": "Die meisten Frauen pro Mann weltweit.",
+      "es": "La mayor proporción de chicas por chico del mundo."
+    },
+    "text": {
+      "en": "Fish in the Sea: Discard the 3 common cards. Redeal them and take 1. +1 Action.",
+      "de": "Fische im Meer: Wirf die 3 Gemeinschaftskarten ab, lege sie neu aus und nimm 1. +1 Aktion.",
+      "es": "Peces en el mar: descarta las 3 cartas comunes, repártelas y toma 1. +1 acción."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "fi",
+    "code": "FI",
+    "pts": 6,
+    "neighbors": [
+      "SE",
+      "NO",
+      "RU",
+      "EE"
+    ],
+    "name": {
+      "en": "Finland",
+      "de": "Finnland",
+      "es": "Finlandia"
+    },
+    "flavor": {
+      "en": "Reputed home of Santa Claus.",
+      "de": "Angeblich wohnt hier der Weihnachtsmann.",
+      "es": "Se dice que aquí vive Papá Noel."
+    },
+    "text": {
+      "en": "Blizzard: No players may travel to a new country until your next turn.",
+      "de": "Blizzard: Niemand darf in ein neues Land reisen, bis du wieder am Zug bist.",
+      "es": "Ventisca: ningún jugador puede viajar a un país nuevo hasta tu próximo turno."
+    },
+    "note": {
+      "en": "Nothing stops the Blizzard.",
+      "de": "Nichts stoppt den Blizzard.",
+      "es": "Nada detiene la ventisca."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "fr",
+    "code": "FR",
+    "pts": 2,
+    "neighbors": [
+      "UK",
+      "BE",
+      "LU",
+      "DE",
+      "CH",
+      "IT",
+      "MC",
+      "ES",
+      "AD"
+    ],
+    "name": {
+      "en": "France",
+      "de": "Frankreich",
+      "es": "Francia"
+    },
+    "flavor": {
+      "en": "A baguette and stinky cheese, please.",
+      "de": "Eine Baguette und ein Stinkekäse, bitte.",
+      "es": "Una baguette y un queso apestoso, por favor."
+    },
+    "text": {
+      "en": "The Bidet: +1 card from the deck, +2 Actions.",
+      "de": "Das Bidet: +1 Karte vom Stapel, +2 Aktionen.",
+      "es": "El bidé: +1 carta del mazo, +2 acciones."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "gr",
+    "code": "GR",
+    "pts": 6,
+    "neighbors": [
+      "AL",
+      "MK",
+      "BG",
+      "TR"
+    ],
+    "name": {
+      "en": "Greece",
+      "de": "Griechenland",
+      "es": "Grecia"
+    },
+    "flavor": {
+      "en": "Start your back hair collection here.",
+      "de": "Hier beginnst du deine Rückhaar-Sammlung.",
+      "es": "Empieza aquí tu colección de vello en la espalda."
+    },
+    "text": {
+      "en": "Austerity Measures: All other players must discard down to 3 cards (each player chooses which cards to trash).",
+      "de": "Sparmaßnahmen: Alle anderen Spieler müssen auf 3 Karten abwerfen (jeder wählt selbst, welche).",
+      "es": "Medidas de austeridad: todos los demás jugadores deben descartar hasta quedarse con 3 cartas (cada uno elige cuáles)."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "ie",
+    "code": "IE",
+    "pts": 9,
+    "neighbors": [
+      "UK"
+    ],
+    "name": {
+      "en": "Ireland",
+      "de": "Irland",
+      "es": "Irlanda"
+    },
+    "flavor": {
+      "en": "Fairy tale setting minus the pot of gold.",
+      "de": "Märchenkulisse – nur ohne Goldtopf.",
+      "es": "Escenario de cuento, sin la olla de oro."
+    },
+    "text": {
+      "en": "Hostel Life: +2 cards from the deck, +1 Action.",
+      "de": "Hostelleben: +2 Karten vom Stapel, +1 Aktion.",
+      "es": "Vida de albergue: +2 cartas del mazo, +1 acción."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "is",
+    "code": "IS",
+    "pts": 10,
+    "neighbors": [],
+    "name": {
+      "en": "Iceland",
+      "de": "Island",
+      "es": "Islandia"
+    },
+    "flavor": {
+      "en": "Not a vacation spot for corrupt bankers.",
+      "de": "Kein Urlaubsziel für korrupte Banker.",
+      "es": "No es un destino vacacional para banqueros corruptos."
+    },
+    "text": {
+      "en": "Shortcut to Anywhere: Discard 4 cards that become a Plane and travel to a new country.",
+      "de": "Abkürzung nach Überall: Wirf 4 Karten ab – sie werden zum Flugzeug – und reise in ein neues Land.",
+      "es": "Atajo a cualquier parte: descarta 4 cartas, que se convierten en un avión, y viaja a un país nuevo."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "it",
+    "code": "IT",
+    "pts": 2,
+    "neighbors": [
+      "FR",
+      "CH",
+      "AT",
+      "SI",
+      "MT",
+      "SM",
+      "VA"
+    ],
+    "name": {
+      "en": "Italy",
+      "de": "Italien",
+      "es": "Italia"
+    },
+    "flavor": {
+      "en": "Making bidets mandatory since 1975.",
+      "de": "Seit 1975 ist das Bidet Pflicht.",
+      "es": "Bidé obligatorio desde 1975."
+    },
+    "text": {
+      "en": "The Bidet: +1 card from the deck, +2 Actions.",
+      "de": "Das Bidet: +1 Karte vom Stapel, +2 Aktionen.",
+      "es": "El bidé: +1 carta del mazo, +2 acciones."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "xk",
+    "code": "XK",
+    "pts": 7,
+    "neighbors": [
+      "AL",
+      "ME",
+      "RS",
+      "MK"
+    ],
+    "name": {
+      "en": "Kosovo",
+      "de": "Kosovo",
+      "es": "Kosovo"
+    },
+    "flavor": {
+      "en": "The new kid on the bloc.",
+      "de": "Das neue Kind auf dem Block.",
+      "es": "El niño nuevo del bloque."
+    },
+    "text": {
+      "en": "Westernize!: Draw and show cards from the deck until you get an Action/Special card. Keep all drawn cards.",
+      "de": "Verwestlichen!: Ziehe und zeige Karten vom Stapel, bis du eine Aktions-/Spezialkarte bekommst. Behalte alle gezogenen Karten.",
+      "es": "¡Occidentalizar!: roba y enseña cartas del mazo hasta obtener una carta de acción/especial. Quédate con todas las cartas robadas."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "hr",
+    "code": "HR",
+    "pts": 2,
+    "neighbors": [
+      "SI",
+      "HU",
+      "RS",
+      "BA",
+      "ME"
+    ],
+    "name": {
+      "en": "Croatia",
+      "de": "Kroatien",
+      "es": "Croacia"
+    },
+    "flavor": {
+      "en": "The new Ibiza at half the cost.",
+      "de": "Das neue Ibiza zum halben Preis.",
+      "es": "El nuevo Ibiza a mitad de precio."
+    },
+    "text": {
+      "en": "Island Hop: Discard the 3 common cards. Redeal them and take 1. +1 Action.",
+      "de": "Inselhüpfen: Wirf die 3 Gemeinschaftskarten ab, lege sie neu aus und nimm 1. +1 Aktion.",
+      "es": "Salto entre islas: descarta las 3 cartas comunes, repártelas y toma 1. +1 acción."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "lv",
+    "code": "LV",
+    "pts": 5,
+    "neighbors": [
+      "EE",
+      "RU",
+      "BY",
+      "LT"
+    ],
+    "name": {
+      "en": "Latvia",
+      "de": "Lettland",
+      "es": "Letonia"
+    },
+    "flavor": {
+      "en": "Top destination for British stag parties.",
+      "de": "Top-Reiseziel für britische Junggesellenabschiede.",
+      "es": "Destino número uno para despedidas de soltero británicas."
+    },
+    "text": {
+      "en": "Transport Upgrade: A Bus becomes a Train or a Train becomes a Plane to travel to a new country.",
+      "de": "Transport-Upgrade: Aus einem Bus wird ein Zug oder aus einem Zug ein Flugzeug, um in ein neues Land zu reisen.",
+      "es": "Mejora de transporte: un autobús se convierte en tren, o un tren en avión, para viajar a un país nuevo."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "li",
+    "code": "LI",
+    "pts": 5,
+    "neighbors": [
+      "CH",
+      "AT"
+    ],
+    "name": {
+      "en": "Liechtenstein",
+      "de": "Liechtenstein",
+      "es": "Liechtenstein"
+    },
+    "flavor": {
+      "en": "World's leading maker of false teeth.",
+      "de": "Weltmarktführer bei falschen Zähnen.",
+      "es": "Líder mundial en dientes postizos."
+    },
+    "text": {
+      "en": "ATM: +3 cards from the deck.",
+      "de": "Geldautomat: +3 Karten vom Stapel.",
+      "es": "Cajero automático: +3 cartas del mazo."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "lt",
+    "code": "LT",
+    "pts": 5,
+    "neighbors": [
+      "LV",
+      "BY",
+      "RU",
+      "PL"
+    ],
+    "name": {
+      "en": "Lithuania",
+      "de": "Litauen",
+      "es": "Lituania"
+    },
+    "flavor": {
+      "en": "Uzupis - A dog has the right to be a dog.",
+      "de": "Užupis – Ein Hund hat das Recht, ein Hund zu sein.",
+      "es": "Užupis: un perro tiene derecho a ser perro."
+    },
+    "text": {
+      "en": "Baltic Unity: Take all 3 common cards.",
+      "de": "Baltische Einheit: Nimm dir alle 3 Gemeinschaftskarten.",
+      "es": "Unidad báltica: llévate las 3 cartas comunes."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "lu",
+    "code": "LU",
+    "pts": 6,
+    "neighbors": [
+      "FR",
+      "BE",
+      "DE"
+    ],
+    "name": {
+      "en": "Luxembourg",
+      "de": "Luxemburg",
+      "es": "Luxemburgo"
+    },
+    "flavor": {
+      "en": "C'mon guys, Luxembourgish? Really??",
+      "de": "Leute, wirklich? Luxemburgisch??",
+      "es": "Venga, ¿luxemburgués? ¿En serio?"
+    },
+    "text": {
+      "en": "Eurail Pass: Any player that has a Train must give you one.",
+      "de": "Eurail-Pass: Jeder Spieler mit einem Zug muss dir einen geben.",
+      "es": "Pase Eurail: cualquier jugador que tenga un tren debe darte uno."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "mt",
+    "code": "MT",
+    "pts": 8,
+    "neighbors": [
+      "IT"
+    ],
+    "name": {
+      "en": "Malta",
+      "de": "Malta",
+      "es": "Malta"
+    },
+    "flavor": {
+      "en": "Full of ancient history and U.K. expats.",
+      "de": "Voll von alter Geschichte und britischen Auswanderern.",
+      "es": "Llena de historia antigua y de británicos expatriados."
+    },
+    "text": {
+      "en": "Emergency Ferry: Discard as many cards as you want. Every discard equals 1 Bus.",
+      "de": "Notfähre: Wirf so viele Karten ab, wie du willst. Jede abgeworfene Karte zählt als 1 Bus.",
+      "es": "Ferry de emergencia: descarta tantas cartas como quieras. Cada descarte cuenta como 1 autobús."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "mk",
+    "code": "MK",
+    "pts": 7,
+    "neighbors": [
+      "XK",
+      "RS",
+      "BG",
+      "GR",
+      "AL"
+    ],
+    "name": {
+      "en": "Macedonia",
+      "de": "Mazedonien",
+      "es": "Macedonia"
+    },
+    "flavor": {
+      "en": "FYROM - What's in a name, anyway?",
+      "de": "EJRM – Was liegt schon an einem Namen?",
+      "es": "ARYM: ¿y qué hay en un nombre?"
+    },
+    "text": {
+      "en": "Fortune Teller: Name an unplayed country. If a player has that Country Card in their hand, they must give it to you.",
+      "de": "Wahrsagerin: Nenne ein noch nicht ausgelegtes Land. Hat ein Spieler diese Länderkarte auf der Hand, muss er sie dir geben.",
+      "es": "Vidente: nombra un país no jugado. Si un jugador tiene esa carta de país en la mano, debe dártela."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "md",
+    "code": "MD",
+    "pts": 7,
+    "neighbors": [
+      "UA",
+      "RO"
+    ],
+    "name": {
+      "en": "Moldova",
+      "de": "Moldawien",
+      "es": "Moldavia"
+    },
+    "flavor": {
+      "en": "The largest wine cellars, but no tourists.",
+      "de": "Die größten Weinkeller – nur Touristen fehlen.",
+      "es": "Las bodegas más grandes, pero sin turistas."
+    },
+    "text": {
+      "en": "99 Bottles of Wine: Each player must give you 1 card.",
+      "de": "99 Flaschen Wein: Jeder Spieler muss dir 1 Karte geben.",
+      "es": "99 botellas de vino: cada jugador debe darte 1 carta."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "mc",
+    "code": "MC",
+    "pts": 7,
+    "neighbors": [
+      "FR"
+    ],
+    "name": {
+      "en": "Monaco",
+      "de": "Monaco",
+      "es": "Mónaco"
+    },
+    "flavor": {
+      "en": "Get your Bond on at Monte Carlo.",
+      "de": "Spiel den Bond in Monte Carlo.",
+      "es": "Juega al Bond en Montecarlo."
+    },
+    "text": {
+      "en": "Casino Night: Trade 1 of your cards for 3 from another player (that player selects which cards to give).",
+      "de": "Casinoabend: Tausche 1 deiner Karten gegen 3 eines anderen Spielers (er wählt aus, welche er gibt).",
+      "es": "Noche de casino: cambia 1 de tus cartas por 3 de otro jugador (él elige cuáles te da)."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "me",
+    "code": "ME",
+    "pts": 7,
+    "neighbors": [
+      "BA",
+      "RS",
+      "XK",
+      "AL",
+      "HR"
+    ],
+    "name": {
+      "en": "Montenegro",
+      "de": "Montenegro",
+      "es": "Montenegro"
+    },
+    "flavor": {
+      "en": "Like Croatia, but without the crowds.",
+      "de": "Wie Kroatien, nur ohne die Menschenmassen.",
+      "es": "Como Croacia, pero sin las multitudes."
+    },
+    "text": {
+      "en": "Quick and Cheap: Discard 1 of your cards that becomes a Bus and travel to a new country.",
+      "de": "Schnell und billig: Wirf 1 deiner Karten ab – sie wird zum Bus – und reise in ein neues Land.",
+      "es": "Rápido y barato: descarta 1 de tus cartas, que se convierte en autobús, y viaja a un país nuevo."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "nl",
+    "code": "NL",
+    "pts": 4,
+    "neighbors": [
+      "DE",
+      "BE"
+    ],
+    "name": {
+      "en": "Netherlands",
+      "de": "Niederlande",
+      "es": "Países Bajos"
+    },
+    "flavor": {
+      "en": "Amsterdam - the 'highest' sea level city.",
+      "de": "Amsterdam – die „höchstgelegene“ Stadt unter dem Meeresspiegel.",
+      "es": "Ámsterdam: la ciudad «más alta» por debajo del nivel del mar."
+    },
+    "text": {
+      "en": "Earthly Delights: Discard the 3 common cards. Redeal them and take 1. +1 Action.",
+      "de": "Irdische Freuden: Wirf die 3 Gemeinschaftskarten ab, lege sie neu aus und nimm 1. +1 Aktion.",
+      "es": "Delicias terrenales: descarta las 3 cartas comunes, repártelas y toma 1. +1 acción."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "no",
+    "code": "NO",
+    "pts": 4,
+    "neighbors": [
+      "SE",
+      "FI",
+      "RU"
+    ],
+    "name": {
+      "en": "Norway",
+      "de": "Norwegen",
+      "es": "Noruega"
+    },
+    "flavor": {
+      "en": "Warning: Here be Vikings!",
+      "de": "Warnung: Hier sind Wikinger!",
+      "es": "Aviso: ¡aquí hay vikingos!"
+    },
+    "text": {
+      "en": "Diplomatic Immunity: Stop any player's action that affects you (not Blizzard).",
+      "de": "Diplomatische Immunität: Stoppt jede Aktion eines Spielers, die dich betrifft (nicht Blizzard).",
+      "es": "Inmunidad diplomática: detiene cualquier acción de un jugador que te afecte (no la ventisca)."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "pl",
+    "code": "PL",
+    "pts": 5,
+    "neighbors": [
+      "DE",
+      "CZ",
+      "SK",
+      "UA",
+      "BY",
+      "LT",
+      "RU"
+    ],
+    "name": {
+      "en": "Poland",
+      "de": "Polen",
+      "es": "Polonia"
+    },
+    "flavor": {
+      "en": "Gdansk you for coming to our country.",
+      "de": "Danzkeschön für deinen Besuch.",
+      "es": "¡Gdanks por venir a nuestro país!"
+    },
+    "text": {
+      "en": "Romance of the Rails: Discard 2 cards from your hand that become a Train and use it to play a Country card.",
+      "de": "Eisenbahnromantik: Wirf 2 Karten von deiner Hand ab – sie werden zum Zug – und nutze ihn, um eine Länderkarte auszulegen.",
+      "es": "Romance de los raíles: descarta 2 cartas de tu mano, que se convierten en un tren, y úsalo para jugar una carta de país."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "pt",
+    "code": "PT",
+    "pts": 9,
+    "neighbors": [
+      "ES"
+    ],
+    "name": {
+      "en": "Portugal",
+      "de": "Portugal",
+      "es": "Portugal"
+    },
+    "flavor": {
+      "en": "Try some Fado for your saudade.",
+      "de": "Probier etwas Fado gegen deine Saudade.",
+      "es": "Prueba un poco de fado para tu saudade."
+    },
+    "text": {
+      "en": "Book Exchange: Exchange your hand with another player.",
+      "de": "Büchertausch: Tausche deine Hand mit einem anderen Spieler.",
+      "es": "Intercambio de libros: cambia tu mano con otro jugador."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "ro",
+    "code": "RO",
+    "pts": 4,
+    "neighbors": [
+      "HU",
+      "UA",
+      "MD",
+      "BG",
+      "RS"
+    ],
+    "name": {
+      "en": "Romania",
+      "de": "Rumänien",
+      "es": "Rumanía"
+    },
+    "flavor": {
+      "en": "Don't let Dracula bite!",
+      "de": "Lass dich nicht von Dracula beißen!",
+      "es": "¡Que no te muerda Drácula!"
+    },
+    "text": {
+      "en": "Hostel Life: +2 cards from the deck, +1 Action.",
+      "de": "Hostelleben: +2 Karten vom Stapel, +1 Aktion.",
+      "es": "Vida de albergue: +2 cartas del mazo, +1 acción."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "ru",
+    "code": "RU",
+    "pts": 3,
+    "neighbors": [
+      "UA",
+      "BY",
+      "PL",
+      "LT",
+      "LV",
+      "EE",
+      "FI",
+      "NO"
+    ],
+    "name": {
+      "en": "Russia",
+      "de": "Russland",
+      "es": "Rusia"
+    },
+    "flavor": {
+      "en": "In Soviet Russia, card plays you.",
+      "de": "Im Sowjetrussland spielt die Karte dich.",
+      "es": "En la Rusia soviética, la carta te juega a ti."
+    },
+    "text": {
+      "en": "Russian Gambit: “Annex” a played Country that borders one of your own and add it underneath your Country.",
+      "de": "Russischer Gambit: „Annektiere“ ein ausgelegtes Land, das an eines deiner Länder grenzt, und schiebe es unter dein Land.",
+      "es": "Gambito ruso: «anexa» un país jugado que sea vecino de uno tuyo y colócalo debajo de tu país."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "sm",
+    "code": "SM",
+    "pts": 5,
+    "neighbors": [
+      "IT"
+    ],
+    "name": {
+      "en": "San Marino",
+      "de": "San Marino",
+      "es": "San Marino"
+    },
+    "flavor": {
+      "en": "World's oldest republic (not much else).",
+      "de": "Die älteste Republik der Welt (mehr gibt's nicht).",
+      "es": "La república más antigua del mundo (y poco más)."
+    },
+    "text": {
+      "en": "Day Trip: Take a played Country that borders one of your own and add it underneath your Country.",
+      "de": "Tagesausflug: Nimm ein ausgelegtes Land, das an eines deiner Länder grenzt, und schiebe es unter dein Land.",
+      "es": "Excursión de un día: toma un país jugado que sea vecino de uno tuyo y colócalo debajo de tu país."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "se",
+    "code": "SE",
+    "pts": 8,
+    "neighbors": [
+      "NO",
+      "FI",
+      "DK"
+    ],
+    "name": {
+      "en": "Sweden",
+      "de": "Schweden",
+      "es": "Suecia"
+    },
+    "flavor": {
+      "en": "ABBA: Never forget, never forgive.",
+      "de": "ABBA: Nie vergessen, nie verzeihen.",
+      "es": "ABBA: nunca olvidar, nunca perdonar."
+    },
+    "text": {
+      "en": "Recycle Bin: Look at the top 5 discards, choose 1, and add it to your hand.",
+      "de": "Papierkorb: Sieh dir die obersten 5 Karten der Ablage an, wähle 1 und nimm sie auf die Hand.",
+      "es": "Papelera de reciclaje: mira las 5 cartas superiores del descarte, elige 1 y añádela a tu mano."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "ch",
+    "code": "CH",
+    "pts": 1,
+    "neighbors": [
+      "IT",
+      "FR",
+      "DE",
+      "LI",
+      "AT"
+    ],
+    "name": {
+      "en": "Switzerland",
+      "de": "Schweiz",
+      "es": "Suiza"
+    },
+    "flavor": {
+      "en": "Former haven for top level tax cheats.",
+      "de": "Ehemaliges Paradies für Steuerbetrüger der Spitzenklasse.",
+      "es": "Antiguo paraíso de los grandes defraudadores fiscales."
+    },
+    "text": {
+      "en": "Diplomatic Immunity: Stop any player's action that affects you (not Blizzard).",
+      "de": "Diplomatische Immunität: Stoppt jede Aktion eines Spielers, die dich betrifft (nicht Blizzard).",
+      "es": "Inmunidad diplomática: detiene cualquier acción de un jugador que te afecte (no la ventisca)."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "rs",
+    "code": "RS",
+    "pts": 2,
+    "neighbors": [
+      "BA",
+      "HR",
+      "HU",
+      "RO",
+      "BG",
+      "MK",
+      "XK",
+      "ME"
+    ],
+    "name": {
+      "en": "Serbia",
+      "de": "Serbien",
+      "es": "Serbia"
+    },
+    "flavor": {
+      "en": "Proud masters of rakia and grilled meat.",
+      "de": "Stolze Meister von Rakija und Grillfleisch.",
+      "es": "Orgullosos maestros del rakia y de la carne a la parrilla."
+    },
+    "text": {
+      "en": "Diplomatic Immunity: Stop any player's action that affects you (not Blizzard).",
+      "de": "Diplomatische Immunität: Stoppt jede Aktion eines Spielers, die dich betrifft (nicht Blizzard).",
+      "es": "Inmunidad diplomática: detiene cualquier acción de un jugador que te afecte (no la ventisca)."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "sk",
+    "code": "SK",
+    "pts": 4,
+    "neighbors": [
+      "PL",
+      "UA",
+      "HU",
+      "AT",
+      "CZ"
+    ],
+    "name": {
+      "en": "Slovakia",
+      "de": "Slowakei",
+      "es": "Eslovaquia"
+    },
+    "flavor": {
+      "en": "More castles per capita than anywhere.",
+      "de": "Mehr Burgen pro Kopf als überall sonst.",
+      "es": "Más castillos per cápita que en cualquier otro lugar."
+    },
+    "text": {
+      "en": "Pubcrawl: Discard as many cards as you want. For every discard, refill with 1 card from the deck.",
+      "de": "Kneipentour: Wirf so viele Karten ab, wie du willst. Für jede abgeworfene Karte ziehst du 1 neue vom Stapel.",
+      "es": "Ruta de pubs: descarta tantas cartas como quieras. Por cada descarte, roba 1 carta del mazo."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "si",
+    "code": "SI",
+    "pts": 1,
+    "neighbors": [
+      "IT",
+      "AT",
+      "HU",
+      "HR"
+    ],
+    "name": {
+      "en": "Slovenia",
+      "de": "Slowenien",
+      "es": "Eslovenia"
+    },
+    "flavor": {
+      "en": "An up-and-coming stop for foodies.",
+      "de": "Ein Geheimtipp für Feinschmecker.",
+      "es": "Una parada en auge para sibaritas."
+    },
+    "text": {
+      "en": "Double Helping: Pick any Action card in your hand and use it twice (not cards that give points).",
+      "de": "Doppelte Portion: Nimm eine Aktionskarte aus deiner Hand und nutze sie zweimal (keine Karten, die Punkte geben).",
+      "es": "Doble ración: elige una carta de acción de tu mano y úsala dos veces (no cartas que dan puntos)."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "es",
+    "code": "ES",
+    "pts": 7,
+    "neighbors": [
+      "PT",
+      "FR",
+      "AD"
+    ],
+    "name": {
+      "en": "Spain",
+      "de": "Spanien",
+      "es": "España"
+    },
+    "flavor": {
+      "en": "2nd only to France in European tourism.",
+      "de": "Europas Tourismus-Zweiter – nur Frankreich liegt vorn.",
+      "es": "Segundo destino turístico de Europa, solo por detrás de Francia."
+    },
+    "text": {
+      "en": "Arrogant Backpacker: One-up your fellow travelers by moving any 1 played Country to the discards.",
+      "de": "Arroganter Rucksacktourist: Übertrumpfe deine Mitreisenden und schiebe 1 beliebiges ausgelegtes Land auf die Ablage.",
+      "es": "Mochilero arrogante: eclipsa a tus compañeros de viaje moviendo 1 país jugado cualquiera al descarte."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "cz",
+    "code": "CZ",
+    "pts": 3,
+    "neighbors": [
+      "DE",
+      "PL",
+      "SK",
+      "AT"
+    ],
+    "name": {
+      "en": "Czech Republic",
+      "de": "Tschechien",
+      "es": "Chequia"
+    },
+    "flavor": {
+      "en": "Get Bohemian with shots of absinthe.",
+      "de": "Werde böhmisch mit Absinth-Shots.",
+      "es": "Ponte bohemio con chupitos de absenta."
+    },
+    "text": {
+      "en": "Arrogant Backpacker: One-up your fellow travelers by moving any 1 played Country to the discards.",
+      "de": "Arroganter Rucksacktourist: Übertrumpfe deine Mitreisenden und schiebe 1 beliebiges ausgelegtes Land auf die Ablage.",
+      "es": "Mochilero arrogante: eclipsa a tus compañeros de viaje moviendo 1 país jugado cualquiera al descarte."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "tr",
+    "code": "TR",
+    "pts": 8,
+    "neighbors": [
+      "BG",
+      "GR",
+      "CY"
+    ],
+    "name": {
+      "en": "Turkey",
+      "de": "Türkei",
+      "es": "Turquía"
+    },
+    "flavor": {
+      "en": "Doner Kebab - the world thanks you.",
+      "de": "Döner Kebab – die Welt dankt es dir.",
+      "es": "Döner kebab: el mundo te lo agradece."
+    },
+    "text": {
+      "en": "Haggling Skills: Trade 1 of your cards for 3 from another player (that player chooses which cards to give).",
+      "de": "Verhandlungsgeschick: Tausche 1 deiner Karten gegen 3 eines anderen Spielers (er entscheidet, welche er gibt).",
+      "es": "Arte para regatear: cambia 1 de tus cartas por 3 de otro jugador (él elige cuáles te da)."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "ua",
+    "code": "UA",
+    "pts": 3,
+    "neighbors": [
+      "MD",
+      "RO",
+      "HU",
+      "SK",
+      "PL",
+      "BY",
+      "RU"
+    ],
+    "name": {
+      "en": "Ukraine",
+      "de": "Ukraine",
+      "es": "Ucrania"
+    },
+    "flavor": {
+      "en": "Pro-West? Pro-Russia? Pro-drinking!",
+      "de": "Pro-Westen? Pro-Russland? Pro-Trinken!",
+      "es": "¿Pro-Occidente? ¿Pro-Rusia? ¡Pro-beber!"
+    },
+    "text": {
+      "en": "Helmet Shots: Discard the 3 common cards and redeal them, but take none. +2 Actions.",
+      "de": "Helm-Shots: Wirf die 3 Gemeinschaftskarten ab und lege sie neu aus – nimm aber keine. +2 Aktionen.",
+      "es": "Chupitos de casco: descarta las 3 cartas comunes y repártelas de nuevo, pero no tomes ninguna. +2 acciones."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "hu",
+    "code": "HU",
+    "pts": 1,
+    "neighbors": [
+      "HR",
+      "SI",
+      "AT",
+      "SK",
+      "UA",
+      "RO",
+      "RS"
+    ],
+    "name": {
+      "en": "Hungary",
+      "de": "Ungarn",
+      "es": "Hungría"
+    },
+    "flavor": {
+      "en": "Budapest - the next Berlin in the making.",
+      "de": "Budapest – das nächste Berlin in Entstehung.",
+      "es": "Budapest: el próximo Berlín en ciernes."
+    },
+    "text": {
+      "en": "Summer Festival: Discard as many cards as you want. For every discard, +1 Action.",
+      "de": "Sommerfestival: Wirf so viele Karten ab, wie du willst. Pro abgeworfener Karte +1 Aktion.",
+      "es": "Festival de verano: descarta tantas cartas como quieras. Por cada descarte, +1 acción."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "va",
+    "code": "VA",
+    "pts": 0,
+    "neighbors": [
+      "IT"
+    ],
+    "name": {
+      "en": "Vatican City",
+      "de": "Vatikanstadt",
+      "es": "Ciudad del Vaticano"
+    },
+    "flavor": {
+      "en": "Sees all and knows all.",
+      "de": "Sieht alles und weiß alles.",
+      "es": "Lo ve todo y lo sabe todo."
+    },
+    "text": {
+      "en": "The Far Reach of the Church: Immediately travel to and play a new Country card without using any transport.",
+      "de": "Die weiten Arme der Kirche: Reise sofort in ein neues Land und lege die Länderkarte aus, ohne Transport.",
+      "es": "El largo brazo de la Iglesia: viaja de inmediato a un país nuevo y juega la carta sin usar transporte."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "uk",
+    "code": "UK",
+    "pts": 8,
+    "neighbors": [
+      "IE",
+      "FR"
+    ],
+    "name": {
+      "en": "United Kingdom",
+      "de": "Vereinigtes Königreich",
+      "es": "Reino Unido"
+    },
+    "flavor": {
+      "en": "The most surveilled state in the world.",
+      "de": "Der am meisten überwachte Staat der Welt.",
+      "es": "El estado más vigilado del mundo."
+    },
+    "text": {
+      "en": "Spy Camera: Look at a player's hand and discard 1 of their cards.",
+      "de": "Spionagekamera: Sieh dir die Hand eines Spielers an und wirf 1 seiner Karten ab.",
+      "es": "Cámara espía: mira la mano de un jugador y descarta 1 de sus cartas."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "cy",
+    "code": "CY",
+    "pts": 9,
+    "neighbors": [
+      "TR"
+    ],
+    "name": {
+      "en": "Cyprus",
+      "de": "Zypern",
+      "es": "Chipre"
+    },
+    "flavor": {
+      "en": "It's the island of love - just ask Aphrodite.",
+      "de": "Die Insel der Liebe – frag einfach Aphrodite.",
+      "es": "La isla del amor: pregúntale a Afrodita."
+    },
+    "text": {
+      "en": "Ancient Ruins: Every other player discards 2 cards.",
+      "de": "Antike Ruinen: Jeder andere Spieler wirft 2 Karten ab.",
+      "es": "Ruinas antiguas: todos los demás jugadores descartan 2 cartas."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "at",
+    "code": "AT",
+    "pts": 3,
+    "neighbors": [
+      "DE",
+      "CH",
+      "LI",
+      "IT",
+      "CZ",
+      "SK",
+      "HU",
+      "SI"
+    ],
+    "name": {
+      "en": "Austria",
+      "de": "Österreich",
+      "es": "Austria"
+    },
+    "flavor": {
+      "en": "Like Germany, but with even less humor.",
+      "de": "Wie Deutschland, nur mit noch weniger Humor.",
+      "es": "Como Alemania, pero con aún menos humor."
+    },
+    "text": {
+      "en": "Recycle Bin: Look at the top 5 discards, choose 1, and add it to your hand.",
+      "de": "Papierkorb: Sieh dir die obersten 5 Karten der Ablage an, wähle 1 und nimm sie auf die Hand.",
+      "es": "Papelera de reciclaje: mira las 5 cartas superiores del descarte, elige 1 y añádela a tu mano."
+    },
+    "type": "country",
+    "src": "foto"
+  },
+  {
+    "id": "bus",
+    "type": "transport",
+    "name": {
+      "en": "Bus",
+      "de": "Bus",
+      "es": "Autobús"
+    },
+    "flavor": {
+      "en": "Sweat never smelled this sweet.",
+      "de": "Schweiß hat noch nie so gut geduftet.",
+      "es": "El sudor nunca ha olido tan bien."
+    },
+    "text": {
+      "en": "Travel across 1 border and play a Country card. Trains and buses can be combined.",
+      "de": "Reise über 1 Grenze und lege eine Länderkarte aus. Züge und Busse lassen sich kombinieren.",
+      "es": "Viaja a través de 1 frontera y juega una carta de país. Los trenes y los autobuses se pueden combinar."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "airplane",
+    "type": "transport",
+    "name": {
+      "en": "Airplane",
+      "de": "Flugzeug",
+      "es": "Avión"
+    },
+    "flavor": {
+      "en": "The shortcut for getting from A to B.",
+      "de": "Die Abkürzung von A nach B.",
+      "es": "El atajo para ir de A a B."
+    },
+    "text": {
+      "en": "Travel to any country - play 1 Country card from your hand.",
+      "de": "Reise in ein beliebiges Land – lege 1 Länderkarte aus deiner Hand aus.",
+      "es": "Viaja a cualquier país: juega 1 carta de país de tu mano."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "train",
+    "type": "transport",
+    "name": {
+      "en": "Train",
+      "de": "Zug",
+      "es": "Tren"
+    },
+    "flavor": {
+      "en": "Ah, the romance of traveling on the rails.",
+      "de": "Ah, die Romantik des Reisens auf Schienen.",
+      "es": "Ah, el romance de viajar sobre raíles."
+    },
+    "text": {
+      "en": "Travel across 1-2 borders and play a Country card. Trains and buses can be combined.",
+      "de": "Reise über 1–2 Grenzen und lege eine Länderkarte aus. Züge und Busse lassen sich kombinieren.",
+      "es": "Viaja a través de 1–2 fronteras y juega una carta de país. Los trenes y los autobuses se pueden combinar."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "arrogant_backpacker",
+    "type": "action",
+    "name": {
+      "en": "Arrogant Backpacker",
+      "de": "Arroganter Rucksacktourist",
+      "es": "Mochilero arrogante"
+    },
+    "flavor": {
+      "en": "Every sentence starts, “When I was in...”",
+      "de": "Jeder Satz beginnt mit „Als ich in … war“.",
+      "es": "Toda frase empieza con «Cuando estuve en…»."
+    },
+    "text": {
+      "en": "One-up your fellow travelers by moving any 1 played Country to the discards.",
+      "de": "Übertrumpfe deine Mitreisenden: Schiebe 1 beliebiges ausgelegtes Land auf die Ablage.",
+      "es": "Eclipsa a tus compañeros de viaje moviendo 1 país jugado cualquiera al descarte."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "balkan_head_nod",
+    "type": "action",
+    "name": {
+      "en": "Balkan Head Nod",
+      "de": "Balkan-Kopfnicken",
+      "es": "Cabeceo balcánico"
+    },
+    "flavor": {
+      "en": "Nod for no, shake for yes.",
+      "de": "Nicken heißt nein, Kopfschütteln heißt ja.",
+      "es": "Asentir es no, negar es sí."
+    },
+    "text": {
+      "en": "Reverse the direction of play, +2 Actions.",
+      "de": "Dreh die Spielrichtung um, +2 Aktionen.",
+      "es": "Invierte el sentido del juego, +2 acciones."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "blizzard",
+    "type": "action",
+    "name": {
+      "en": "Blizzard!",
+      "de": "Blizzard!",
+      "es": "¡Ventisca!"
+    },
+    "flavor": {
+      "en": "Just a minor traveling inconvenience.",
+      "de": "Nur eine kleine Reise-Unannehmlichkeit.",
+      "es": "Solo una pequeña molestia de viaje."
+    },
+    "text": {
+      "en": "No players may travel to a new country until your next turn.",
+      "de": "Niemand darf in ein neues Land reisen, bis du wieder am Zug bist.",
+      "es": "Ningún jugador puede viajar a un país nuevo hasta tu próximo turno."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "book_exchange",
+    "type": "action",
+    "name": {
+      "en": "Book Exchange",
+      "de": "Büchertausch",
+      "es": "Intercambio de libros"
+    },
+    "flavor": {
+      "en": "A staple in the amazing hostels of Europe.",
+      "de": "Ein Klassiker in den großartigen Hostels Europas.",
+      "es": "Un imprescindible en los increíbles albergues de Europa."
+    },
+    "text": {
+      "en": "Exchange your hand with another player.",
+      "de": "Tausche deine Hand mit einem anderen Spieler.",
+      "es": "Cambia tu mano con otro jugador."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "the_bidet",
+    "type": "action",
+    "name": {
+      "en": "The Bidet",
+      "de": "Das Bidet",
+      "es": "El bidé"
+    },
+    "flavor": {
+      "en": "Invented by the French... for the Italians.",
+      "de": "Von den Franzosen erfunden … für die Italiener.",
+      "es": "Inventado por los franceses… para los italianos."
+    },
+    "text": {
+      "en": "+1 card from the deck, +2 Actions.",
+      "de": "+1 Karte vom Stapel, +2 Aktionen.",
+      "es": "+1 carta del mazo, +2 acciones."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "atm",
+    "type": "action",
+    "name": {
+      "en": "ATM",
+      "de": "Geldautomat",
+      "es": "Cajero automático"
+    },
+    "flavor": {
+      "en": "Go ahead and max out that credit card.",
+      "de": "Nur zu, reiz die Kreditkarte voll aus.",
+      "es": "Venga, agota esa tarjeta de crédito."
+    },
+    "text": {
+      "en": "+3 cards from the deck.",
+      "de": "+3 Karten vom Stapel.",
+      "es": "+3 cartas del mazo."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "hostel_life",
+    "type": "action",
+    "name": {
+      "en": "Hostel Life",
+      "de": "Hostelleben",
+      "es": "Vida de albergue"
+    },
+    "flavor": {
+      "en": "Shared dorms, grungy showers, good times.",
+      "de": "Gemeinschaftsschlafräume, schmuddelige Duschen, gute Zeiten.",
+      "es": "Dormitorios compartidos, duchas cutres, buenos momentos."
+    },
+    "text": {
+      "en": "+2 cards from the deck, +1 Action.",
+      "de": "+2 Karten vom Stapel, +1 Aktion.",
+      "es": "+2 cartas del mazo, +1 acción."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "island_hop",
+    "type": "action",
+    "name": {
+      "en": "Island Hop",
+      "de": "Inselhüpfen",
+      "es": "Salto entre islas"
+    },
+    "flavor": {
+      "en": "A breezy, beachy, dream vacation.",
+      "de": "Ein luftiger Strand-Urlaubstraum.",
+      "es": "Unas vacaciones de ensueño con brisa y playa."
+    },
+    "text": {
+      "en": "Discard the 3 common cards. Redeal them and take 1. +1 Action",
+      "de": "Wirf die 3 Gemeinschaftskarten ab, lege sie neu aus und nimm 1. +1 Aktion.",
+      "es": "Descarta las 3 cartas comunes, repártelas y toma 1. +1 acción."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "kitschy_souvenir",
+    "type": "action",
+    "pts": 5,
+    "name": {
+      "en": "Kitschy Souvenir",
+      "de": "Kitschiges Andenken",
+      "es": "Recuerdo kitsch"
+    },
+    "flavor": {
+      "en": "Oh look, there’s another @#$%^ doll.",
+      "de": "Ach schau, noch so eine @#$%^&-Puppe.",
+      "es": "Mira, otra muñeca @#$%^."
+    },
+    "text": {
+      "en": "+5 Points. Place next to your played Country cards.",
+      "de": "+5 Punkte. Lege die Karte neben deine ausgelegten Länderkarten.",
+      "es": "+5 puntos. Colócala junto a tus cartas de país jugadas."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "cyrillic_map",
+    "type": "action",
+    "name": {
+      "en": "Cyrillic Map",
+      "de": "Kyrillische Karte",
+      "es": "Mapa en cirílico"
+    },
+    "flavor": {
+      "en": "More you stare, less you understand.",
+      "de": "Je länger du hinsiehst, desto weniger verstehst du.",
+      "es": "Cuanto más la miras, menos la entiendes."
+    },
+    "text": {
+      "en": "Reset all of your used Country cards (turn them back to their original position).",
+      "de": "Setze alle deine benutzten Länderkarten zurück (drehe sie wieder in ihre ursprüngliche Position).",
+      "es": "Reinicia todas tus cartas de país usadas (gíralas de nuevo a su posición original)."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "recycle_bin",
+    "type": "action",
+    "name": {
+      "en": "Recycle Bin",
+      "de": "Papierkorb",
+      "es": "Papelera de reciclaje"
+    },
+    "flavor": {
+      "en": "Do the right thing - you know where it goes.",
+      "de": "Tu das Richtige – du weißt, wohin es gehört.",
+      "es": "Haz lo correcto: ya sabes dónde va."
+    },
+    "text": {
+      "en": "Look at the top 5 discards, choose 1, and add it to your hand.",
+      "de": "Sieh dir die obersten 5 Karten der Ablage an, wähle 1 und nimm sie auf die Hand.",
+      "es": "Mira las 5 cartas superiores del descarte, elige 1 y añádela a tu mano."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "postcards",
+    "type": "action",
+    "name": {
+      "en": "Postcards",
+      "de": "Postkarten",
+      "es": "Postales"
+    },
+    "flavor": {
+      "en": "Make your friends back home jealous.",
+      "de": "Mach deine Freunde daheim neidisch.",
+      "es": "Pon celosos a tus amigos de casa."
+    },
+    "text": {
+      "en": "+1 Point for every played Country card. Place next to your played Country cards.",
+      "de": "+1 Punkt für jede ausgelegte Länderkarte. Lege die Karte neben deine ausgelegten Länderkarten.",
+      "es": "+1 punto por cada carta de país jugada. Colócala junto a tus cartas de país jugadas."
+    },
+    "note": {
+      "en": "0 points when played; it only counts per played Country card.",
+      "de": "Beim Auslegen 0 Punkte; sie zählt nur pro ausgelegtem Land.",
+      "es": "0 puntos al jugarla; solo cuenta por cada país jugado."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "russian_gambit",
+    "type": "action",
+    "name": {
+      "en": "Russian Gambit",
+      "de": "Russischer Gambit",
+      "es": "Gambito ruso"
+    },
+    "flavor": {
+      "en": "This isn't the Crimea you're looking for.",
+      "de": "Das ist nicht die Krim, die du suchst.",
+      "es": "Esta no es la Crimea que buscas."
+    },
+    "text": {
+      "en": "“Annex” a played Country that borders one of your own and add it underneath your Country.",
+      "de": "„Annektiere“ ein ausgelegtes Land, das an eines deiner Länder grenzt, und schiebe es unter dein Land.",
+      "es": "«Anexa» un país jugado que sea vecino de uno tuyo y colócalo debajo de tu país."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "bad_kebab",
+    "type": "action",
+    "pts": -5,
+    "name": {
+      "en": "Bad Kebab",
+      "de": "Schlechter Döner",
+      "es": "Kebab malo"
+    },
+    "flavor": {
+      "en": "But it tasted so good.",
+      "de": "Aber es hat so gut geschmeckt.",
+      "es": "Pero qué rico estaba."
+    },
+    "text": {
+      "en": "-5 Points. Give to another player and place next to their played Country cards.",
+      "de": "-5 Punkte. Gib die Karte einem anderen Spieler und lege sie neben seine ausgelegten Länderkarten.",
+      "es": "-5 puntos. Dásela a otro jugador y colócala junto a sus cartas de país jugadas."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "austerity_measures",
+    "type": "action",
+    "name": {
+      "en": "Austerity Measures",
+      "de": "Sparmaßnahmen",
+      "es": "Medidas de austeridad"
+    },
+    "flavor": {
+      "en": "Does this mean Greece will be cheaper?",
+      "de": "Heißt das, Griechenland wird billiger?",
+      "es": "¿Esto significa que Grecia será más barata?"
+    },
+    "text": {
+      "en": "Every other player must discard down to 3 cards (each player selects which cards to trash).",
+      "de": "Alle anderen Spieler müssen auf 3 Karten abwerfen (jeder wählt selbst, welche er wegwirft).",
+      "es": "Todos los demás jugadores deben descartar hasta quedarse con 3 cartas (cada uno elige cuáles tira)."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "spy_camera",
+    "type": "action",
+    "name": {
+      "en": "Spy Camera",
+      "de": "Spionagekamera",
+      "es": "Cámara espía"
+    },
+    "flavor": {
+      "en": "Orwell's 1984, but YOU hold the camera.",
+      "de": "Orwells 1984 – aber DU hältst die Kamera.",
+      "es": "El 1984 de Orwell, pero la cámara la tienes TÚ."
+    },
+    "text": {
+      "en": "Spy on a player by looking at their hand and discarding 1 of their cards.",
+      "de": "Spioniere einen Spieler aus: Sieh dir seine Hand an und wirf 1 seiner Karten ab.",
+      "es": "Espía a un jugador: mira su mano y descarta 1 de sus cartas."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "day_trip",
+    "type": "action",
+    "name": {
+      "en": "Day Trip",
+      "de": "Tagesausflug",
+      "es": "Excursión de un día"
+    },
+    "flavor": {
+      "en": "Hours of travel for a 15-minute sight.",
+      "de": "Stundenlange Fahrt für 15 Minuten Sehenswürdigkeit.",
+      "es": "Horas de viaje para 15 minutos de visita."
+    },
+    "text": {
+      "en": "Take a played Country that borders one of your own and add it underneath your Country.",
+      "de": "Nimm ein ausgelegtes Land, das an eines deiner Länder grenzt, und schiebe es unter dein Land.",
+      "es": "Toma un país jugado que sea vecino de uno tuyo y colócalo debajo de tu país."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "fortune_teller",
+    "type": "action",
+    "name": {
+      "en": "Fortune Teller",
+      "de": "Wahrsagerin",
+      "es": "Vidente"
+    },
+    "flavor": {
+      "en": "They only tell you what you want to hear.",
+      "de": "Sie sagen dir nur, was du hören willst.",
+      "es": "Solo te dicen lo que quieres oír."
+    },
+    "text": {
+      "en": "Name an unplayed Country. If anyone has that Country card in their hand, they must give it to you.",
+      "de": "Nenne ein noch nicht ausgelegtes Land. Hat jemand diese Länderkarte auf der Hand, muss er sie dir geben.",
+      "es": "Nombra un país no jugado. Si alguien tiene esa carta de país en la mano, debe dártela."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "sketchy_taxi_driver",
+    "type": "action",
+    "name": {
+      "en": "Sketchy Taxi Driver",
+      "de": "Zwielichtiger Taxifahrer",
+      "es": "Taxista sospechoso"
+    },
+    "flavor": {
+      "en": "Hello, my friend. Where are you from?",
+      "de": "Hallo, mein Freund. Woher kommst du?",
+      "es": "Hola, amigo. ¿De dónde eres?"
+    },
+    "text": {
+      "en": "Steal 2 cards from any player (you randomly select the cards).",
+      "de": "Klau einem beliebigen Spieler 2 Karten (du ziehst sie zufällig).",
+      "es": "Roba 2 cartas a cualquier jugador (las eliges al azar)."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "diplomatic_immunity",
+    "type": "special",
+    "name": {
+      "en": "Diplomatic Immunity",
+      "de": "Diplomatische Immunität",
+      "es": "Inmunidad diplomática"
+    },
+    "flavor": {
+      "en": "Some people get away with everything.",
+      "de": "Manche Leute kommen mit allem durch.",
+      "es": "Algunas personas se salen con la suya siempre."
+    },
+    "text": {
+      "en": "Stop any player's action that affects you (not Blizzard).",
+      "de": "Stoppt jede Aktion eines Spielers, die dich betrifft (nicht Blizzard).",
+      "es": "Detiene cualquier acción de un jugador que te afecte (no la ventisca)."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "golden_passport",
+    "type": "special",
+    "pts": 5,
+    "name": {
+      "en": "Golden Passport",
+      "de": "Goldener Reisepass",
+      "es": "Pasaporte dorado"
+    },
+    "flavor": {
+      "en": "Better than Willy Wonka's ticket.",
+      "de": "Besser als Willy Wonkas Ticket.",
+      "es": "Mejor que el billete de Willy Wonka."
+    },
+    "text": {
+      "en": "+5 Points. Stays in your hand and is revealed at the end of the game.",
+      "de": "+5 Punkte. Bleibt auf der Hand und wird am Spielende aufgedeckt.",
+      "es": "+5 puntos. Se queda en tu mano y se revela al final de la partida."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "border_control",
+    "type": "special",
+    "name": {
+      "en": "Border Control",
+      "de": "Grenzkontrolle",
+      "es": "Control fronterizo"
+    },
+    "flavor": {
+      "en": "Thou shalt not pass.",
+      "de": "Du sollst nicht passieren.",
+      "es": "No pasarás."
+    },
+    "text": {
+      "en": "Stop a new Country from being played. The Country is kept, but all transport is discarded.",
+      "de": "Verhindere, dass ein neues Land ausgelegt wird. Die Länderkarte bleibt auf der Hand, aller Transport verfällt.",
+      "es": "Impide que se juegue un país nuevo. La carta de país se conserva, pero todo el transporte se descarta."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "rerouted",
+    "type": "special",
+    "name": {
+      "en": "Rerouted",
+      "de": "Umgeleitet",
+      "es": "Desvío"
+    },
+    "flavor": {
+      "en": "Every traveler’s worst nightmare.",
+      "de": "Der schlimmste Albtraum jedes Reisenden.",
+      "es": "La peor pesadilla de cualquier viajero."
+    },
+    "text": {
+      "en": "When a player plays a new Country, take the card and replace it with a Country card from your hand.",
+      "de": "Wenn ein Spieler ein neues Land ausspielt, nimm die Karte und ersetze sie durch eine Länderkarte aus deiner Hand.",
+      "es": "Cuando un jugador juega un país nuevo, toma esa carta y sustitúyela por una carta de país de tu mano."
+    },
+    "src": "foto"
+  },
+  {
+    "id": "golden_trophy",
+    "type": "misc",
+    "src": "regeln",
+    "pts": 5,
+    "name": {
+      "en": "Golden Trophy",
+      "de": "Goldene Trophäe",
+      "es": "Trofeo de oro"
+    },
+    "text": {
+      "en": "+5 points for the first player to reach 5 played countries.",
+      "de": "+5 Punkte für den ersten Spieler mit 5 ausgelegten Ländern.",
+      "es": "+5 puntos para el primer jugador que llegue a 5 países jugados."
+    }
+  }
+];
+
+/* ================= Oberfläche ================= */
+const UI = {
+  de:{title:'Travelin’ Karten-Übersetzer', search:'Karte suchen …', all:'‹ Alle Karten',
+      points:'Punkte', borders:'Grenzen', original:'Original',
+      hand:'Hand', addHand:'Auf die Hand', inHand:'Von der Hand nehmen', remove:'Entfernen',
+      clear:'Leeren', close:'Schließen', handEmpty:'Noch keine Karten auf der Hand.',
+      none:'Keine Karte gefunden.', empty:'Noch keine Karten drin.',
+      foot:'Inoffizielle Fan-Übersetzung · Travelin’ © TRVLN Games / Eli Lester · privat nutzen'},
+  es:{title:'Traductor de cartas de Travelin’', search:'Buscar carta…', all:'‹ Todas las cartas',
+      points:'Puntos', borders:'Fronteras', original:'Original',
+      hand:'Mano', addHand:'A la mano', inHand:'Quitar de la mano', remove:'Quitar',
+      clear:'Vaciar', close:'Cerrar', handEmpty:'Todavía no tienes cartas en la mano.',
+      none:'No se encontró ninguna carta.', empty:'Todavía no hay cartas.',
+      foot:'Traducción fan no oficial · Travelin’ © TRVLN Games / Eli Lester · uso privado'},
+  en:{title:'Travelin’ Card Translator', search:'Search card…', all:'‹ All cards',
+      points:'Points', borders:'Borders', original:'Original',
+      hand:'Hand', addHand:'Add to hand', inHand:'Remove from hand', remove:'Remove',
+      clear:'Clear', close:'Close', handEmpty:'No cards in hand yet.',
+      none:'No card found.', empty:'No cards yet.',
+      foot:'Unofficial fan translation · Travelin’ © TRVLN Games / Eli Lester · private use'}
+};
+
+let lang = 'de', query = '', selected = null;
+const $ = id => document.getElementById(id);
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+const TYPE_COLOR = {country:'#1f3a5f', transport:'#b8892b', action:'#2f6b4f', special:'#b93a2b', misc:'#6b6357'};
+
+function matches(c){
+  const q = norm(query.trim());
+  if(!q) return true;
+  const hay = [
+    c.name.en, c.name.de, c.name.es, c.code || '',
+    c.text.en, c.text.de, c.text.es,
+    c.flavor ? c.flavor.en : '', c.flavor ? c.flavor.de : '', c.flavor ? c.flavor.es : ''
+  ].map(norm).join(' | ');
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
+
+function render(){
+  const u = UI[lang];
+  document.documentElement.lang = lang;
+  $('title').textContent = u.title;
+  $('q').placeholder = u.search;
+  $('foot').textContent = u.foot;
+  updateFab();
+  const view = $('view'); view.innerHTML = '';
+
+  if(selected){
+    const c = CARDS.find(x => x.id === selected);
+    const back = document.createElement('button');
+    back.className = 'back'; back.type = 'button'; back.textContent = u.all;
+    back.onclick = () => { selected = null; render(); window.scrollTo(0,0); };
+    view.appendChild(back);
+    view.appendChild(cardEl(c));
+    view.appendChild(handBtnEl(c));
+    return;
+  }
+
+  if(!CARDS.length){
+    const e = document.createElement('div'); e.className = 'empty'; e.textContent = u.empty; view.appendChild(e); return;
+  }
+  const found = CARDS.filter(matches);
+  if(!found.length){
+    const e = document.createElement('div'); e.className = 'empty'; e.textContent = u.none; view.appendChild(e); return;
+  }
+  TYPE_ORDER.forEach(t => {
+    const items = found.filter(c => c.type === t);
+    if(!items.length) return;
+    const g = document.createElement('div'); g.className = 'group'; g.textContent = TYPES[t][lang];
+    view.appendChild(g);
+    items.forEach(c => view.appendChild(itemEl(c)));
+  });
+}
+
+function itemEl(c){
+  const b = document.createElement('button');
+  b.className = 'item'; b.type = 'button';
+  const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = TYPE_COLOR[c.type];
+  const box = document.createElement('span');
+  const nm = document.createElement('div'); nm.className = 'nm';
+  nm.textContent = c.name.en + (c.pts != null ? '  ·  ' + c.pts : '');
+  box.appendChild(nm);
+  const sub = document.createElement('div'); sub.className = 'en';
+  if(lang === 'en'){
+    sub.textContent = TYPES[c.type][lang] + (c.code ? ' · ' + c.code : '');
+  } else {
+    sub.textContent = c.name[lang] + (c.code ? ' · ' + c.code : '');
+  }
+  box.appendChild(sub);
+  b.append(dot, box);
+  b.onclick = () => { selected = c.id; render(); window.scrollTo(0,0); };
+  return b;
+}
+
+function cardEl(c){
+  const u = UI[lang];
+  const card = document.createElement('article'); card.className = 'card';
+
+  const top = document.createElement('div'); top.className = 'top';
+  const tl = document.createElement('div');
+  const kick = document.createElement('div'); kick.className = 'kicker';
+  kick.textContent = TYPES[c.type][lang] + (c.type === 'country' && c.pts != null ? ' · ' + u.points : '');
+  kick.style.color = TYPE_COLOR[c.type];
+  const h = document.createElement('h2'); h.textContent = c.name[lang];
+  tl.append(kick, h);
+  if(lang !== 'en'){
+    const o = document.createElement('div'); o.className = 'orig';
+    o.textContent = u.original + ': ' + c.name.en + (c.code ? ' (' + c.code + ')' : '');
+    tl.appendChild(o);
+  }
+  top.appendChild(tl);
+  if(c.pts != null){
+    const p = document.createElement('div'); p.className = 'pts';
+    p.textContent = (c.pts > 0 ? '+' : '') + c.pts;
+    top.appendChild(p);
+  }
+  card.appendChild(top);
+
+  if(c.flavor){
+    const f = document.createElement('p'); f.className = 'flavor';
+    f.textContent = '„' + c.flavor[lang] + '“';
+    card.appendChild(f);
+  }
+
+  const rule = document.createElement('div'); rule.className = 'rule';
+  const rp = document.createElement('p'); rp.textContent = c.text[lang];
+  rule.appendChild(rp);
+  if(c.note && c.note[lang]){
+    const n = document.createElement('div'); n.className = 'note'; n.textContent = c.note[lang];
+    rule.appendChild(n);
+  }
+  card.appendChild(rule);
+
+  if(c.neighbors && c.neighbors.length){
+    const meta = document.createElement('div'); meta.className = 'meta';
+    meta.textContent = u.borders + ': ' + c.neighbors.join(' / ');
+    card.appendChild(meta);
+  }
+  return card;
+}
+
+/* ================= Hand ================= */
+let hand = [];
+try{ hand = JSON.parse(localStorage.getItem('travelin-hand') || '[]'); }catch(e){ hand = []; }
+if(!Array.isArray(hand)) hand = [];
+hand = hand.filter(id => CARDS.some(c => c.id === id));
+
+function saveHand(){
+  try{ localStorage.setItem('travelin-hand', JSON.stringify(hand)); }catch(e){}
+}
+function inHand(id){ return hand.includes(id); }
+function toggleHand(id){
+  if(inHand(id)) hand = hand.filter(x => x !== id); else hand.push(id);
+  saveHand(); render();
+}
+function updateFab(){
+  const n = hand.length;
+  $('fabCount').textContent = n;
+  $('fabCount').classList.toggle('hide', n === 0);
+}
+function handBtnEl(c){
+  const on = inHand(c.id);
+  const b = document.createElement('button');
+  b.className = 'handbtn' + (on ? ' on' : '');
+  b.type = 'button';
+  const ico = document.createElement('span'); ico.textContent = on ? '✓' : '✋';
+  const lbl = document.createElement('span'); lbl.textContent = on ? UI[lang].inHand : UI[lang].addHand;
+  b.append(ico, lbl);
+  b.onclick = () => toggleHand(c.id);
+  return b;
+}
+function openSheet(){
+  const u = UI[lang];
+  $('sheetTitle').textContent = u.hand + (hand.length ? ' (' + hand.length + ')' : '');
+  $('clearHand').textContent = u.clear;
+  $('closeSheet').textContent = u.close;
+  const list = $('sheetList'); list.innerHTML = '';
+  if(!hand.length){
+    const e = document.createElement('div'); e.className = 'sheet-empty'; e.textContent = u.handEmpty;
+    list.appendChild(e);
+  } else {
+    hand.map(id => CARDS.find(c => c.id === id)).filter(Boolean).forEach(c => {
+      const row = document.createElement('div'); row.className = 'sheet-row';
+      const item = itemEl(c);
+      item.onclick = () => { closeSheet(); query = ''; $('q').value = ''; selected = c.id; render(); window.scrollTo(0,0); };
+      const rm = document.createElement('button');
+      rm.className = 'rm'; rm.type = 'button'; rm.textContent = '×'; rm.setAttribute('aria-label', u.remove);
+      rm.onclick = () => {
+        hand = hand.filter(x => x !== c.id);
+        saveHand();
+        if(selected === c.id) render(); else updateFab();
+        openSheet();
+      };
+      row.append(item, rm); list.appendChild(row);
+    });
+  }
+  $('sheet').classList.add('on');
+  $('backdrop').classList.add('on');
+  document.body.classList.add('sheetopen');
+}
+function closeSheet(){
+  $('sheet').classList.remove('on');
+  $('backdrop').classList.remove('on');
+  document.body.classList.remove('sheetopen');
+}
+
+/* Events */
+$('fab').onclick = openSheet;
+$('backdrop').onclick = closeSheet;
+$('closeSheet').onclick = closeSheet;
+$('clearHand').onclick = () => { hand = []; saveHand(); if(selected) render(); openSheet(); };
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeSheet(); });
+document.querySelectorAll('.langs button').forEach(b => b.onclick = () => {
+  lang = b.dataset.lang;
+  document.querySelectorAll('.langs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  render();
+});
+$('q').addEventListener('input', e => {
+  query = e.target.value;
+  if(selected) selected = null;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
