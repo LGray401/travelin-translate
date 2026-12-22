@@ -34,17 +34,17 @@ body{
 .wrap{max-width:640px;margin:0 auto;padding:20px 16px 150px}
 
 /* ---------- Kopf ---------- */
-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding-bottom:14px;
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;padding-bottom:14px;
   border-bottom:1px dashed rgba(247,239,221,.28)}
-.brand{display:flex;align-items:center;gap:13px;min-width:0}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 200px}
 .stamp{
-  width:54px;height:54px;flex:0 0 auto;border-radius:50%;border:2px dashed var(--yellow);
+  width:50px;height:50px;flex:0 0 auto;border-radius:50%;border:2px dashed var(--yellow);
   color:var(--yellow);display:grid;place-items:center;text-align:center;transform:rotate(-9deg);
-  font:800 8.5px/1.15 "Montserrat",sans-serif;letter-spacing:.1em;
+  font:800 8px/1.15 "Montserrat",sans-serif;letter-spacing:.1em;
 }
-h1{font:400 30px/1 "Bevan",Georgia,serif;margin:0;color:var(--cream);letter-spacing:-.005em;white-space:nowrap}
-.sub{font:italic 600 13px/1.35 "Open Sans",sans-serif;color:var(--cream-dim);margin-top:6px}
-.langs{display:flex;border-radius:12px;overflow:hidden;background:var(--paper);flex:0 0 auto;
+h1{font:400 clamp(21px,6vw,30px)/1 "Bevan",Georgia,serif;margin:0;color:var(--cream);letter-spacing:-.005em;white-space:nowrap}
+.sub{font:italic 600 12.5px/1.35 "Open Sans",sans-serif;color:var(--cream-dim);margin-top:5px}
+.langs{display:flex;border-radius:12px;overflow:hidden;background:var(--paper);flex:0 0 auto;margin-left:auto;
   box-shadow:0 3px 0 rgba(0,0,0,.28)}
 .langs button{border:0;background:transparent;padding:11px 12px;cursor:pointer;
   font:800 11px "Montserrat",sans-serif;letter-spacing:.06em;color:var(--muted)}
@@ -170,11 +170,12 @@ h1{font:400 30px/1 "Bevan",Georgia,serif;margin:0;color:var(--cream);letter-spac
   font:800 10.5px "Montserrat",sans-serif;letter-spacing:.08em;text-transform:uppercase;
   box-shadow:0 2px 0 rgba(0,0,0,.18)}
 .sheet-head button#clearHand{background:var(--brick);color:var(--cream);box-shadow:0 2px 0 #7e2f24}
-.sheet-list{overflow:auto;display:flex;flex-direction:column;gap:2px;padding:0 2px 6px 0}
-.sheet-row{display:flex;align-items:center;gap:8px}
-.sheet-row .item{flex:1;margin-bottom:0}
-.sheet-row .rm{border:0;border-radius:50%;width:38px;height:38px;flex:0 0 auto;cursor:pointer;background:var(--paper-lo);
-  color:var(--ink-soft);font:800 18px/1 "Montserrat",sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.sheet-list{overflow:auto;display:flex;flex-direction:column;gap:12px;padding:2px 2px 8px 0}
+.sheet-row{display:flex;align-items:center;gap:10px}
+.sheet-row .item{flex:1;margin-bottom:0;padding:13px 14px;
+  box-shadow:0 3px 0 rgba(0,0,0,.14), 0 6px 12px rgba(70,45,15,.10)}
+.sheet-row .rm{border:0;border-radius:50%;width:40px;height:40px;flex:0 0 auto;cursor:pointer;background:var(--paper-lo);
+  color:var(--ink-soft);font:800 18px/1 "Montserrat",sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.16)}
 .sheet-row .rm:hover{background:var(--brick);color:var(--cream)}
 .sheet-empty{padding:18px 4px;color:var(--muted);font:italic 400 15px "Open Sans",sans-serif}
 body.sheetopen{overflow:hidden}
@@ -2155,7 +2156,7 @@ function render(){
     const c = CARDS.find(x => x.id === selected);
     const back = document.createElement('button');
     back.className = 'back'; back.type = 'button'; back.textContent = u.all;
-    back.onclick = () => { selected = null; history.replaceState(null, '', location.pathname + location.search); render(); window.scrollTo(0,0); };
+    back.onclick = goBack;
     view.appendChild(back);
     view.appendChild(cardEl(c));
     view.appendChild(handBtnEl(c));
@@ -2206,7 +2207,7 @@ function itemEl(c){
     const code = document.createElement('span'); code.className = 'ccode'; code.textContent = c.code;
     b.appendChild(code);
   }
-  b.onclick = () => { selected = c.id; history.replaceState(null, '', '#' + c.id); render(); window.scrollTo(0,0); };
+  b.onclick = () => openCard(c.id);
   return b;
 }
 
@@ -2313,7 +2314,7 @@ function handBtnEl(c){
   b.onclick = () => toggleHand(c.id);
   return b;
 }
-function openSheet(){
+function openSheetNow(){
   const u = UI[lang];
   $('sheetTitle').textContent = u.hand + (hand.length ? ' (' + hand.length + ')' : '');
   $('clearHand').textContent = u.clear;
@@ -2326,14 +2327,14 @@ function openSheet(){
     hand.map(id => CARDS.find(c => c.id === id)).filter(Boolean).forEach(c => {
       const row = document.createElement('div'); row.className = 'sheet-row';
       const item = itemEl(c);
-      item.onclick = () => { closeSheet(); query = ''; $('q').value = ''; selected = c.id; history.replaceState(null, '', '#' + c.id); render(); window.scrollTo(0,0); };
+      item.onclick = () => { closeSheetNow(); query = ''; $('q').value = ''; selected = c.id; history.replaceState({view:'card', id:c.id}, '', '#' + c.id); render(); window.scrollTo(0,0); };
       const rm = document.createElement('button');
       rm.className = 'rm'; rm.type = 'button'; rm.textContent = '×'; rm.setAttribute('aria-label', u.remove);
       rm.onclick = () => {
         hand = hand.filter(x => x !== c.id);
         saveHand();
         if(selected === c.id) render(); else updateFab();
-        openSheet();
+        openSheetNow();
       };
       row.append(item, rm); list.appendChild(row);
     });
@@ -2342,17 +2343,56 @@ function openSheet(){
   $('backdrop').classList.add('on');
   document.body.classList.add('sheetopen');
 }
-function closeSheet(){
+function closeSheetNow(){
   $('sheet').classList.remove('on');
   $('backdrop').classList.remove('on');
   document.body.classList.remove('sheetopen');
 }
 
+/* ================= Zurück / Browser-History ================= */
+let navDepth = 0;
+function pushView(state, url){ history.pushState(state, '', url); navDepth++; }
+function openCard(id){
+  selected = id;
+  pushView({view:'card', id}, '#' + id);
+  render(); window.scrollTo(0,0);
+}
+function goBack(){
+  if(navDepth > 0){
+    selected = null; render(); window.scrollTo(0,0);
+    history.back();
+    return;
+  }
+  selected = null;
+  history.replaceState({view:'list'}, '', location.pathname + location.search);
+  render(); window.scrollTo(0,0);
+}
+function openSheet(){
+  pushView({view:'sheet', card: selected || null}, location.href);
+  openSheetNow();
+}
+function closeSheet(){
+  if(history.state && history.state.view === 'sheet'){ history.back(); return; }
+  closeSheetNow();
+}
+window.addEventListener('popstate', e => {
+  if(navDepth > 0) navDepth--;
+  const st = e.state || {};
+  if(document.body.classList.contains('sheetopen')) closeSheetNow();
+  if(st.view === 'card' && CARDS.some(c => c.id === st.id)){
+    selected = st.id; render(); window.scrollTo(0,0);
+  } else if(st.view === 'sheet'){
+    selected = st.card || null; render(); window.scrollTo(0,0); openSheetNow();
+  } else {
+    selected = null; render(); window.scrollTo(0,0);
+  }
+});
+
 /* Events */
 $('fab').onclick = openSheet;
 $('backdrop').onclick = closeSheet;
 $('closeSheet').onclick = closeSheet;
-$('clearHand').onclick = () => { hand = []; saveHand(); if(selected) render(); openSheet(); };
+$('clearHand').onclick = () => { hand = []; saveHand(); if(selected) render(); openSheetNow(); };
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeSheet(); });
 document.querySelectorAll('.langs button').forEach(b => b.onclick = () => {
   lang = b.dataset.lang;
@@ -2366,7 +2406,12 @@ $('q').addEventListener('input', e => {
 });
 
 const _hash = decodeURIComponent(location.hash.slice(1));
-if(_hash && CARDS.some(c => c.id === _hash)) selected = _hash;
+if(_hash && CARDS.some(c => c.id === _hash)){
+  selected = _hash;
+  history.replaceState({view:'card', id:_hash}, '', '#' + _hash);
+} else {
+  history.replaceState({view:'list'}, '', location.pathname + location.search);
+}
 
 render();
 </script>
